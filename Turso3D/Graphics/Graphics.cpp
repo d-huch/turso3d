@@ -112,10 +112,10 @@ Graphics::Graphics(const char* windowTitle, const IntVector2& windowSize, FullSc
     SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
     SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 0);
     SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 0);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 2);
-
-    // On Windows and Intel, this will be converted (SDL2 hack) to SDL_GL_CONTEXT_PROFILE_COMPATIBILITY to avoid bugs like vsync failing to toggle multiple times
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+    // Request forward-compatible core profile (required on macOS for OpenGL 4.1)
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 
     const SDL_DisplayMode* desktopMode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
@@ -145,7 +145,7 @@ Graphics::Graphics(const char* windowTitle, const IntVector2& windowSize, FullSc
         SDL_SetWindowFullscreenMode(window, &fullscreenMode);
     }
     else if (mode == BORDERLESS_FULLSCREEN)
-        SDL_SetWindowFullscreenMode(window, NULL);
+        SDL_SetWindowFullscreenMode(window, nullptr);
     
     context = SDL_GL_CreateContext(window);
     if (!context)
@@ -154,12 +154,16 @@ Graphics::Graphics(const char* windowTitle, const IntVector2& windowSize, FullSc
         return;
     }
     
+    glewExperimental = GL_TRUE;
     GLenum err = glewInit();
-    if (err != GLEW_OK || !GLEW_VERSION_3_2)
+    if (err != GLEW_OK || !GLEW_VERSION_4_1)
     {
-        LOGERROR("Could not initialize OpenGL 3.2");
+        LOGERROR("Could not initialize OpenGL 4.1");
         return;
     }
+
+    const char* gl_version = (const char*)glGetString(GL_VERSION);
+    SDL_Log("OpenGL version: %s\n", gl_version);
 
     // "Any samples passed" is potentially faster if supported
     if (GLEW_VERSION_3_3)
